@@ -1,0 +1,72 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Mybudget : mettre en ligne (demo.crossbar.fr)",
+      "detail": "Vérifie, envoie et installe la version de VS Code ; retour automatique à l'ancienne si échec",
+      "type": "shell",
+      "command": "npm run deploy",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Mybudget : installer / mettre à jour Node sur le serveur, puis mettre en ligne",
+      "detail": "Node 22 LTS officiel (empreinte vérifiée) ; à faire une fois, puis de temps en temps pour les mises à jour de sécurité de Node",
+      "type": "shell",
+      "command": "npm run deploy -- --install-node",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Mybudget : ajouter / changer un compte",
+      "type": "shell",
+      "command": "npm run hash-password -- ${input:identifiant} --generate --save",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Mybudget : ouvrir CloudPanel (tunnel sécurisé)",
+      "detail": "Ouvre un tunnel SSH vers CloudPanel puis https://localhost:8443. Laisser tourner ; Ctrl+C pour fermer.",
+      "type": "shell",
+      "options": {
+        "shell": {
+          "executable": "powershell.exe",
+          "args": [
+            "-NoProfile",
+            "-Command"
+          ]
+        }
+      },
+      "command": "Write-Host 'Tape ta phrase secrete. Le navigateur s ouvre ensuite sur CloudPanel (actualise-le si besoin). Ctrl+C ici pour fermer le tunnel.'; $j = Start-Job { Start-Sleep 8; Start-Process 'https://localhost:8443' }; ssh -i $HOME.sshinfomaniak-vps -o ExitOnForwardFailure=yes -N -L 8443:127.0.0.1:8443 ubuntu@200.234.75.5",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated",
+        "clear": true
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "identifiant",
+      "type": "promptString",
+      "description": "Identifiant (sans espace, « : » ni « , »)"
+    }
+  ]
+}

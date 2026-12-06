@@ -1,10 +1,17 @@
 # Mise en ligne : DOMAIN=mon-domaine.fr docker compose -f deploy/docker-compose.yml up -d --build
+# Connexion : mettre AUTH_USERS et AUTH_SECRET dans deploy/.env (npm run hash-password -- <identifiant>)
 services:
   app:
     build: ..
     environment:
       PORT: "3005"
       HOST: "0.0.0.0"
+      TRUST_PROXY: "1"
+      AUTH_USERS: ${AUTH_USERS:-}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      AUTH_SESSION_DAYS: ${AUTH_SESSION_DAYS:-180}
+    volumes:
+      - mybudget-data:/data   # données des comptes : à sauvegarder
     restart: unless-stopped
   caddy:
     image: caddy:2.10-alpine
@@ -18,3 +25,4 @@ services:
     restart: unless-stopped
 volumes:
   caddy-data:
+  mybudget-data:

@@ -1,0 +1,7 @@
+{
+  "host": "200.234.75.5",
+  "user": "ubuntu",
+  "key": "~/.ssh/infomaniak-vps",
+  "domain": "demo.crossbar.fr",
+  "port": 3105
+}

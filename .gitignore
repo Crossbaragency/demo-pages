@@ -5,3 +5,6 @@ __pycache__/
 .venv/
 *.log
 .DS_Store
+dist/
+data/
+deploy/mybudget.env

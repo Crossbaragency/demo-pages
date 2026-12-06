@@ -4,6 +4,10 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "build": "node scripts/build-standalone.js",
+    "webclip": "node scripts/build-webclip.js",
+    "hash-password": "node scripts/hash-password.js",
+    "deploy": "node scripts/deploy.js"
   }
 }

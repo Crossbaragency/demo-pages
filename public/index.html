@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5b3df5">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Suis tes dépenses, tes budgets et ton épargne en un coup d'œil.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mybudget">
+  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>Mybudget</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <!-- ===== En-tête / héros ===== -->
+    <header class="hero">
+      <div class="hero-top">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">💸</span>
+          <span>My<b>budget</b></span>
+        </div>
+        <button class="icon-btn" id="btn-settings" aria-label="Réglages" title="Réglages">⚙️</button>
+      </div>
+
+      <p class="today"><span aria-hidden="true">📅</span> <time id="today-label"></time><button class="link-btn today-back" id="btn-today" hidden>↩ Revenir à ce mois-ci</button></p>
+
+      <div class="month-nav">
+        <button class="icon-btn ghost" id="prev-month" aria-label="Mois précédent">‹</button>
+        <h1 id="month-label">—</h1>
+        <button class="icon-btn ghost" id="next-month" aria-label="Mois suivant">›</button>
+      </div>
+
+      <div class="hero-body">
+      <div class="hero-main">
+        <p class="hero-kicker" id="hero-kicker">Il te reste</p>
+        <button type="button" class="hero-amount" id="hero-amount">0 €</button>
+        <p class="hero-sub" id="hero-sub"></p>
+        <p class="hero-rest" id="hero-rest" hidden></p>
+        <button type="button" class="link-btn hero-calc" id="btn-calc">🧮 Voir le calcul</button>
+        <button class="hero-cta" id="hero-add-income" hidden>💶 Saisir un revenu</button>
+      </div>
+
+      <div class="kpis">
+        <button class="kpi link" data-kpi-filter="income" title="Voir et modifier mes revenus"><span class="kpi-label">Revenus ›</span><span class="kpi-value" id="kpi-income">0 €</span></button>
+        <button class="kpi link" data-kpi-filter="expense" title="Voir et modifier mes dépenses"><span class="kpi-label">Dépensé ›</span><span class="kpi-value" id="kpi-spent">0 €</span></button>
+        <div class="kpi" id="kpi-proj-box"><span class="kpi-label">Fin de mois</span><span class="kpi-value" id="kpi-projection">0 €</span></div>
+      </div>
+      </div>
+    </header>
+
+    <!-- ===== Bandeau d'installation (iPhone) ===== -->
+    <aside class="install-banner" id="install-banner" hidden>
+      <p id="install-banner-text"></p>
+      <button type="button" class="install-close" id="install-banner-close" aria-label="Masquer ce message">✕</button>
+    </aside>
+
+    <!-- ===== Onglets ===== -->
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab active" role="tab" id="tab-budget" data-tab="budget" aria-selected="true" aria-controls="view-budget">
+        <span class="tab-em" aria-hidden="true">📊</span><span>Budget</span>
+      </button>
+      <button class="tab" role="tab" id="tab-abonnements" data-tab="abonnements" aria-selected="false" aria-controls="view-abonnements">
+        <span class="tab-em" aria-hidden="true">🔁</span><span>Abonnements</span><span class="tab-count" id="count-subs"></span>
+      </button>
+      <button class="tab" role="tab" id="tab-retraits" data-tab="retraits" aria-selected="false" aria-controls="view-retraits">
+        <span class="tab-em" aria-hidden="true">🏧</span><span>Retraits</span><span class="tab-count" id="count-cash"></span>
+      </button>
+    </nav>
+
+    <main class="content view" id="view-budget" role="tabpanel" aria-labelledby="tab-budget">
+      <div class="col col-a">
+      <!-- ===== Ajout express ===== -->
+      <section class="card quick c-quick">
+        <div class="card-head">
+          <h2>Ajout express</h2>
+          <span class="hint tip">Touche une catégorie</span>
+        </div>
+        <div class="quick-chips" id="quick-chips"></div>
+      </section>
+      <!-- ===== Catégories ===== -->
+      <section class="card c-cats">
+        <div class="card-head">
+          <h2>Mes enveloppes</h2>
+          <span class="hint tip" id="env-state">Touche un budget pour le modifier</span>
+        </div>
+        <div class="env-confirm" id="env-confirm" hidden></div>
+        <div class="cats" id="cats"></div>
+      </section>
+      <!-- ===== Opérations ===== -->
+      <section class="card c-tx">
+        <div class="card-head">
+          <h2>Mes opérations</h2>
+          <button class="link-btn" id="clear-filter" hidden>Tout afficher</button>
+        </div>
+        <div class="seg filter" id="tx-filter" role="group" aria-label="Afficher">
+          <button type="button" class="seg-btn active" data-filter="all" aria-pressed="true">Tout</button>
+          <button type="button" class="seg-btn" data-filter="expense" aria-pressed="false">Dépenses</button>
+          <button type="button" class="seg-btn" data-filter="income" aria-pressed="false">Revenus</button>
+        </div>
+        <p class="list-total" id="tx-total"></p>
+        <div id="tx-list" class="tx-list"></div>
+      </section>
+      </div>
+      <div class="col col-b">
+      <!-- ===== Où va ton argent ===== -->
+      <section class="card c-alloc">
+        <div class="card-head">
+          <h2>Où va ton salaire</h2>
+          <span class="hint" id="alloc-hint"></span>
+        </div>
+        <div class="alloc" id="alloc-bar" role="img"></div>
+        <ul class="legend" id="alloc-legend"></ul>
+      </section>
+      <!-- ===== Projection ===== -->
+      <section class="card c-proj">
+        <div class="card-head">
+          <h2>Projection de mon épargne</h2>
+          <span class="hint" id="proj-hint"></span>
+        </div>
+        <div class="chart" id="proj-chart"></div>
+        <p class="chart-note" id="proj-note"></p>
+      </section>
+      <section class="card c-install" id="install-card" hidden>
+        <div class="card-head"><h2>📲 Installe Mybudget</h2></div>
+        <p class="install-text" id="install-text">Ajoute l'app sur ton écran d'accueil : elle s'ouvre en plein écran et marche même sans réseau.</p>
+        <button class="btn primary small" id="btn-install" hidden>Installer l'app</button>
+      </section>
+      </div>
+    </main>
+
+    <!-- ===== Onglet Abonnements ===== -->
+    <main class="content view" id="view-abonnements" role="tabpanel" aria-labelledby="tab-abonnements" hidden>
+      <div class="col col-a">
+      <section class="card o-3">
+        <div class="card-head">
+          <h2>Mes abonnements</h2>
+          <span class="hint tip">Touche un abonnement pour le modifier</span>
+        </div>
+        <div id="subs-list" class="item-list"></div>
+      </section>
+      </div>
+      <div class="col col-b">
+      <section class="card summary o-1" style="--c:#3d3a5c">
+        <div class="summary-main">
+          <p class="summary-kicker">Mes abonnements me coûtent</p>
+          <p class="summary-amount"><span id="subs-month">0 €</span><small>/mois</small></p>
+          <p class="summary-sub" id="subs-sub"></p>
+        </div>
+        <button class="btn primary" id="btn-add-sub">＋ Ajouter un abonnement</button>
+      </section>
+      <section class="card o-2">
+        <div class="card-head">
+          <h2>Idées rapides</h2>
+          <span class="hint tip">Touche pour pré-remplir</span>
+        </div>
+        <div class="quick-chips" id="sub-presets"></div>
+      </section>
+      </div>
+    </main>
+
+    <!-- ===== Onglet Retraits ===== -->
+    <main class="content view" id="view-retraits" role="tabpanel" aria-labelledby="tab-retraits" hidden>
+      <div class="col col-a">
+      <section class="card o-2">
+        <div class="card-head">
+          <h2>Mes retraits</h2>
+          <span class="hint" id="cash-hint">Touche un retrait pour le modifier</span>
+        </div>
+        <div id="cash-list" class="item-list"></div>
+      </section>
+      </div>
+      <div class="col col-b">
+      <section class="card summary o-1" style="--c:#8a6d3b">
+        <div class="summary-main">
+          <p class="summary-kicker" id="cash-kicker">Retiré ce mois-ci</p>
+          <p class="summary-amount"><span id="cash-month">0 €</span></p>
+          <p class="summary-sub" id="cash-sub"></p>
+        </div>
+        <button class="btn primary" id="btn-add-cash">＋ Ajouter un retrait</button>
+      </section>
+      <p class="view-note o-3">💡 Un retrait compte comme une dépense du mois : inutile de saisir aussi ce que tu paies en espèces.</p>
+      </div>
+    </main>
+
+    <footer class="foot"><span id="sync-status" role="status">Tes données restent sur cet appareil</span> · <button class="link-btn" id="btn-export">Sauvegarder</button></footer>
+
+    <button class="fab" id="fab" aria-label="Ajouter une opération">＋</button>
+  </div>
+
+  <!-- ===== Feuille : ajout / modification d'opération ===== -->
+  <dialog class="sheet" id="tx-sheet">
+    <form method="dialog" id="tx-form" autocomplete="off">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="seg" role="group" aria-label="Type d'opération">
+        <button type="button" class="seg-btn active" data-type="expense" aria-pressed="true">💸 Dépense</button>
+        <button type="button" class="seg-btn" data-type="income" aria-pressed="false">💶 Revenu</button>
+      </div>
+
+      <label class="amount-field">
+        <input id="tx-amount" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0" required aria-label="Montant">
+        <span>€</span>
+      </label>
+
+      <div id="tx-income-wrap" hidden>
+        <p class="field-label">Revenus déjà saisis</p>
+        <div class="sources" id="tx-sources"></div>
+      </div>
+
+      <div id="tx-cat-wrap">
+        <p class="field-label">Catégorie</p>
+        <div class="cat-picker" id="tx-cats"></div>
+      </div>
+
+      <div class="row">
+        <label class="field">
+          <span class="field-label" id="tx-note-label">Note</span>
+          <input id="tx-note" type="text" placeholder="ex. Lidl, ciné avec Léa…" maxlength="60" autocapitalize="sentences" enterkeyhint="done">
+        </label>
+        <label class="field narrow">
+          <span class="field-label">Date</span>
+          <input id="tx-date" type="date" required>
+        </label>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn danger" id="tx-delete" hidden>Supprimer</button>
+        <button type="button" class="btn ghost" data-close>Annuler</button>
+        <button type="submit" class="btn primary" id="tx-submit">Ajouter</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Feuille : réglages ===== -->
+  <dialog class="sheet tall" id="settings-sheet">
+    <form method="dialog" id="settings-form" autocomplete="off">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 class="sheet-title">Réglages</h2>
+
+      <p class="settings-note">💶 Tes revenus se saisissent quand tu les reçois, avec le bouton <b>Revenu</b> de l'ajout express.</p>
+
+      <h3>🗂️ Mes catégories et budgets</h3>
+      <div id="set-cats" class="edit-list"></div>
+      <button type="button" class="btn small ghost" id="add-cat">+ Ajouter une catégorie</button>
+
+      <h3>🐷 Mon épargne aujourd'hui</h3>
+      <label class="field">
+        <span class="field-label">Ce que j'ai déjà de côté</span>
+        <input id="set-savings" type="text" inputmode="decimal" enterkeyhint="done">
+      </label>
+
+      <div id="set-account" hidden>
+        <h3>🔐 Mon compte</h3>
+        <div class="row wrap account-row">
+          <span class="account-user">Connecté : <b id="set-user"></b></span>
+          <button type="button" class="btn small ghost" id="set-logout">Se déconnecter</button>
+        </div>
+      </div>
+
+      <h3>💾 Mes données</h3>
+      <div class="row wrap">
+        <button type="button" class="btn small ghost" id="set-export">Exporter (fichier)</button>
+        <label class="btn small ghost file-btn">Importer<input type="file" id="set-import" accept="application/json" hidden></label>
+        <button type="button" class="btn small danger" id="set-reset">Tout effacer</button>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close>Annuler</button>
+        <button type="submit" class="btn primary">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Feuille : abonnement ===== -->
+  <dialog class="sheet" id="sub-sheet">
+    <form id="sub-form" autocomplete="off">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 class="sheet-title" id="sub-title">Nouvel abonnement</h2>
+
+      <div class="row name-row">
+        <label class="field emoji-field">
+          <span class="field-label">Icône</span>
+          <input id="sub-emoji" type="text" maxlength="4" class="emoji" aria-label="Emoji">
+        </label>
+        <label class="field">
+          <span class="field-label">Nom</span>
+          <input id="sub-name" type="text" maxlength="40" placeholder="ex. Salle de sport" required autocapitalize="sentences" enterkeyhint="next">
+        </label>
+      </div>
+
+      <div class="row">
+        <label class="field">
+          <span class="field-label">Montant</span>
+          <span class="money-input"><input id="sub-amount" type="text" inputmode="decimal" enterkeyhint="next" placeholder="0" required aria-label="Montant"><span>€</span></span>
+        </label>
+        <div class="field">
+          <span class="field-label">Fréquence</span>
+          <div class="seg small" id="sub-freq">
+            <button type="button" class="seg-btn active" data-freq="month">par mois</button>
+            <button type="button" class="seg-btn" data-freq="year">par an</button>
+          </div>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">📍 Lieu</span>
+        <input id="sub-place" type="text" maxlength="60" placeholder="ex. Basic Gym centre-ville, en ligne…" autocapitalize="sentences" enterkeyhint="next">
+      </label>
+
+      <div class="row">
+        <label class="field">
+          <span class="field-label">Début</span>
+          <input id="sub-start" type="date" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Durée (mois)</span>
+          <input id="sub-months" type="number" inputmode="numeric" min="1" max="120" step="1" placeholder="ex. 12">
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="sub-nolimit"> <span>Sans limite de durée (jusqu'à ce que je résilie)</span></label>
+      <p class="sub-preview" id="sub-preview"></p>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn danger" id="sub-delete" hidden>Supprimer</button>
+        <button type="button" class="btn ghost" data-close>Annuler</button>
+        <button type="submit" class="btn primary" id="sub-submit">Ajouter</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Feuille : retrait d'argent ===== -->
+  <dialog class="sheet" id="cash-sheet">
+    <form id="cash-form" autocomplete="off">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 class="sheet-title" id="cash-title">🏧 Nouveau retrait</h2>
+      <label class="amount-field">
+        <input id="cash-amount" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0" required aria-label="Montant retiré">
+        <span>€</span>
+      </label>
+      <div class="cash-presets" id="cash-presets"></div>
+      <div class="row">
+        <label class="field">
+          <span class="field-label">📍 Lieu</span>
+          <input id="cash-place" type="text" maxlength="60" placeholder="ex. Distributeur gare, Crédit Agricole…" autocapitalize="sentences" enterkeyhint="done">
+        </label>
+        <label class="field narrow">
+          <span class="field-label">Date</span>
+          <input id="cash-date" type="date" required>
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">Note</span>
+        <input id="cash-note" type="text" maxlength="60" placeholder="ex. pour le marché, cadeau…" autocapitalize="sentences" enterkeyhint="done">
+      </label>
+      <div class="sheet-actions">
+        <button type="button" class="btn danger" id="cash-delete" hidden>Supprimer</button>
+        <button type="button" class="btn ghost" data-close>Annuler</button>
+        <button type="submit" class="btn primary" id="cash-submit">Ajouter</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Feuille : détail du calcul de l'en-tête ===== -->
+  <dialog class="sheet" id="calc-sheet">
+    <form method="dialog">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 class="sheet-title">🧮 Le détail du calcul</h2>
+      <p class="calc-period" id="calc-period"></p>
+      <div class="calc" id="calc-lines"></div>
+      <p class="settings-note" id="calc-note"></p>
+      <div class="sheet-actions">
+        <button type="submit" class="btn primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Petite fenêtre : modifier un budget ===== -->
+  <dialog class="sheet" id="budget-sheet">
+    <form method="dialog" id="budget-form" autocomplete="off">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 class="sheet-title" id="budget-title">Budget</h2>
+      <label class="amount-field">
+        <input id="budget-amount" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Budget mensuel">
+        <span>€ / mois</span>
+      </label>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close>Annuler</button>
+        <button type="submit" class="btn primary">Valider</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="tooltip" id="tooltip" role="status" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
